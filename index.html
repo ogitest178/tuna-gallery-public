@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="tuna のデジタル油彩の作品ギャラリー">
+  <link rel="icon" href="data:,">
+  <title>tuna gallery</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="artist"><b>tuna</b>　デジタル油彩</p>
+      <blockquote>すべての絵は自画像であり、<br>言葉にならない祈りである<span class="dot">。</span></blockquote>
+      <p class="sub">iPadで描いてきた作品を、新しい順に並べました。</p>
+      <div class="rule" aria-hidden="true"><span>✿</span></div>
+    </header>
+
+    <p class="count-line" id="countLine" role="status"></p>
+
+    <section class="wall" aria-label="作品一覧">
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="about">
+      <div>
+        <h2>描くことについて</h2>
+        <p>画材は<b>iPadとClip Studio Paint</b>。参考画像を生成AIで作り、それを手で描き直すのが、いまの制作の流れです。厚塗りの質感と、<b>青とオレンジの対比</b>が画面の芯になっています。</p>
+        <p>近年は「鏡・反射」のシリーズに取り組んでいます。実像と心象のあいだにあるずれ——鏡の中の自分は、本当に自分なのか。その問いが画面を引っ張っています。このページの『電車』や『うつす、をうつす。』も、その流れのなかの作品です。</p>
+      </div>
+      <div>
+        <h2>画面の約束ごと</h2>
+        <ul>
+          <li><b>花は女性が持つ。</b>色のアクセントとして視線を導き、男性はぼかして脇に置く</li>
+          <li><b>赤い花は一輪だけ。</b>画面の中でいちばん強い色は、一度だけ使う</li>
+          <li><b>顔は描きすぎない。</b>後ろ姿や横顔で、見る人の想像に委ねる</li>
+          <li><b>厚塗りで、粒子は荒らさない。</b>パレットナイフの跡を残す</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      <span>tuna gallery</span>
+      <span class="sign">tuna</span>
+    </footer>
+  </div>
+
+  <dialog id="detailDialog" aria-labelledby="dTitle">
+    <div class="detail">
+      <div class="art">
+        <div class="frame"><img id="dImg" alt=""></div>
+      </div>
+      <div class="info">
+        <div class="close-row">
+          <button type="button" class="close-btn" id="dClose">閉じる</button>
+        </div>
+        <p class="series" id="dSeries" hidden></p>
+        <h2 id="dTitle"></h2>
+        <dl class="spec">
+          <div><dt>日付</dt><dd id="dDate"></dd></div>
+          <div><dt>画材</dt><dd>iPad／Clip Studio Paint（デジタル油彩）</dd></div>
+        </dl>
+        <p class="memo-full" id="dMemo"></p>
+        <section class="process" id="dProcess" hidden>
+          <h3>制作過程</h3>
+          <div id="dProcessList"></div>
+        </section>
+        <nav aria-label="前後の作品へ">
+          <button type="button" id="dPrev">← 前の作品</button>
+          <button type="button" id="dNext">次の作品 →</button>
+        </nav>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="works.js"></script>
+  <script>
+    // 一覧と詳細表示（外部への通信はしません）
+    (function () {
+      var grid = document.getElementById("grid");
+      var dialog = document.getElementById("detailDialog");
+      var current = 0;
+
+      function el(tag, cls) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        return e;
+      }
+
+      WORKS.forEach(function (w, i) {
+        var fig = el("figure", "work");
+        var btn = el("button", "frame-btn");
+        btn.type = "button";
+        btn.setAttribute("aria-label", "『" + w.title + "』を大きく見る");
+        btn.addEventListener("click", function () { open(i); });
+        var frame = el("div", "frame");
+        var img = el("img");
+        img.src = w.src;
+        img.alt = w.alt;
+        img.width = w.w;
+        img.height = w.h;
+        img.style.setProperty("--ar", w.w + " / " + w.h);
+        img.loading = i < 4 ? "eager" : "lazy";
+        frame.appendChild(img);
+        btn.appendChild(frame);
+        var cap = el("figcaption", "plate");
+        var h3 = el("h3");
+        h3.textContent = "『" + w.title + "』";
+        var meta = el("p", "meta");
+        meta.textContent = w.date;
+        cap.appendChild(h3);
+        cap.appendChild(meta);
+        fig.appendChild(btn);
+        fig.appendChild(cap);
+        grid.appendChild(fig);
+      });
+      document.getElementById("countLine").textContent = "全作品　" + WORKS.length + "点";
+
+      function fill(w) {
+        var img = document.getElementById("dImg");
+        img.src = w.src;
+        img.alt = w.alt;
+        var series = document.getElementById("dSeries");
+        series.textContent = w.series || "";
+        series.hidden = !w.series;
+        document.getElementById("dTitle").textContent = "『" + w.title + "』";
+        document.getElementById("dDate").textContent = w.date;
+        document.getElementById("dMemo").textContent = w.memo;
+        var proc = document.getElementById("dProcess");
+        var list = document.getElementById("dProcessList");
+        list.innerHTML = "";
+        (w.process || []).forEach(function (p, i) {
+          var fig = el("figure");
+          var frame = el("div", "frame");
+          var pimg = el("img");
+          pimg.src = p.src;
+          pimg.alt = p.alt;
+          pimg.loading = "lazy";
+          frame.appendChild(pimg);
+          var cap = el("figcaption");
+          var b = el("b");
+          b.textContent = (i + 1) + ". " + p.label;
+          cap.appendChild(b);
+          fig.appendChild(frame);
+          fig.appendChild(cap);
+          list.appendChild(fig);
+        });
+        proc.hidden = !(w.process && w.process.length);
+        dialog.querySelector(".info").scrollTop = 0;
+        dialog.querySelector(".detail").scrollTop = 0;
+      }
+
+      function open(i) {
+        current = i;
+        fill(WORKS[i]);
+        dialog.showModal();
+      }
+      function step(d) {
+        current = (current + d + WORKS.length) % WORKS.length;
+        fill(WORKS[current]);
+      }
+
+      document.getElementById("dClose").addEventListener("click", function () { dialog.close(); });
+      document.getElementById("dPrev").addEventListener("click", function () { step(-1); });
+      document.getElementById("dNext").addEventListener("click", function () { step(1); });
+      dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+      document.addEventListener("keydown", function (e) {
+        if (!dialog.open) return;
+        if (e.key === "ArrowLeft") step(-1);
+        if (e.key === "ArrowRight") step(1);
+      });
+    })();
+  </script>
+</body>
+</html>
